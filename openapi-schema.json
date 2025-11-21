@@ -1,0 +1,973 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "WooCommerce Store API",
+    "description": "API for browsing products and placing orders through ChatGPT",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://example.com/wp-json/wc-gpt/v1",
+      "description": "WooCommerce Store API"
+    }
+  ],
+  "paths": {
+    "/products": {
+      "get": {
+        "operationId": "getProducts",
+        "summary": "Get list of products",
+        "description": "Retrieve a paginated list of products with optional filtering by category or search term",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number for pagination",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Number of products per page (max 100)",
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Filter by category slug or ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Search term to filter products",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderby",
+            "in": "query",
+            "description": "Sort products by field",
+            "schema": {
+              "type": "string",
+              "enum": ["date", "price", "title", "popularity"],
+              "default": "date"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "description": "Sort order",
+            "schema": {
+              "type": "string",
+              "enum": ["asc", "desc"],
+              "default": "desc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/search": {
+      "get": {
+        "operationId": "searchProducts",
+        "summary": "Search for products",
+        "description": "Search products by name, description, or SKU",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "description": "Search query string",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of results",
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{id}": {
+      "get": {
+        "operationId": "getProduct",
+        "summary": "Get product details",
+        "description": "Get full details of a specific product including variations, attributes, and images",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Product ID",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductFull"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Product not found"
+          }
+        }
+      }
+    },
+    "/products/categories": {
+      "get": {
+        "operationId": "getCategories",
+        "summary": "Get product categories",
+        "description": "Retrieve all product categories",
+        "responses": {
+          "200": {
+            "description": "List of categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders": {
+      "post": {
+        "operationId": "createOrder",
+        "summary": "Create a new order",
+        "description": "Create a new order with the specified items and customer information. Returns a payment link for the customer to complete the purchase.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Order created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateOrderResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request data"
+          }
+        }
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "operationId": "getOrder",
+        "summary": "Get order details",
+        "description": "Retrieve full details of a specific order",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Order ID",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Order not found"
+          }
+        }
+      }
+    },
+    "/orders/{id}/status": {
+      "get": {
+        "operationId": "getOrderStatus",
+        "summary": "Get order status",
+        "description": "Get the current status of an order",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Order ID",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Order not found"
+          }
+        }
+      }
+    },
+    "/shipping/methods": {
+      "get": {
+        "operationId": "getShippingMethods",
+        "summary": "Get shipping methods",
+        "description": "Get all available shipping methods organized by shipping zones",
+        "responses": {
+          "200": {
+            "description": "List of shipping methods",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShippingMethods"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shipping/calculate": {
+      "post": {
+        "operationId": "calculateShipping",
+        "summary": "Calculate shipping costs",
+        "description": "Calculate shipping costs for a list of items to a specific destination",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculateShippingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Shipping calculation results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShippingCalculation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request data"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "OAuth 2.0 Bearer token"
+      }
+    },
+    "schemas": {
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Product ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Product name"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Product slug"
+          },
+          "sku": {
+            "type": "string",
+            "description": "Product SKU"
+          },
+          "price": {
+            "type": "string",
+            "description": "Current price"
+          },
+          "regular_price": {
+            "type": "string",
+            "description": "Regular price"
+          },
+          "sale_price": {
+            "type": "string",
+            "description": "Sale price if on sale"
+          },
+          "price_html": {
+            "type": "string",
+            "description": "Formatted price"
+          },
+          "on_sale": {
+            "type": "boolean",
+            "description": "Whether product is on sale"
+          },
+          "stock_status": {
+            "type": "string",
+            "description": "Stock status"
+          },
+          "in_stock": {
+            "type": "boolean",
+            "description": "Whether product is in stock"
+          },
+          "stock_quantity": {
+            "type": "integer",
+            "description": "Available stock quantity"
+          },
+          "short_description": {
+            "type": "string",
+            "description": "Short product description"
+          },
+          "type": {
+            "type": "string",
+            "description": "Product type (simple, variable, etc.)"
+          },
+          "image": {
+            "type": "string",
+            "description": "Main product image URL"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            }
+          }
+        }
+      },
+      "ProductFull": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Product"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "description": {
+                "type": "string",
+                "description": "Full product description"
+              },
+              "permalink": {
+                "type": "string",
+                "description": "Product URL"
+              },
+              "weight": {
+                "type": "string",
+                "description": "Product weight"
+              },
+              "dimensions": {
+                "type": "object",
+                "properties": {
+                  "length": {
+                    "type": "string"
+                  },
+                  "width": {
+                    "type": "string"
+                  },
+                  "height": {
+                    "type": "string"
+                  }
+                }
+              },
+              "gallery": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Gallery image URLs"
+              },
+              "attributes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "variations": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Variation"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Variation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string"
+          },
+          "regular_price": {
+            "type": "string"
+          },
+          "sale_price": {
+            "type": "string"
+          },
+          "in_stock": {
+            "type": "boolean"
+          },
+          "stock_quantity": {
+            "type": "integer"
+          },
+          "attributes": {
+            "type": "object"
+          },
+          "image": {
+            "type": "string"
+          }
+        }
+      },
+      "ProductList": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "per_page": {
+            "type": "integer"
+          },
+          "total_pages": {
+            "type": "integer"
+          }
+        }
+      },
+      "SearchResults": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            }
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "parent": {
+            "type": "integer"
+          }
+        }
+      },
+      "CategoryList": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            }
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "CreateOrderRequest": {
+        "type": "object",
+        "required": ["items", "customer", "billing"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "Products to order",
+            "items": {
+              "type": "object",
+              "required": ["product_id", "quantity"],
+              "properties": {
+                "product_id": {
+                  "type": "integer",
+                  "description": "Product ID"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Quantity to order"
+                },
+                "variation_id": {
+                  "type": "integer",
+                  "description": "Variation ID for variable products"
+                }
+              }
+            }
+          },
+          "customer": {
+            "type": "object",
+            "required": ["first_name", "last_name", "email", "phone"],
+            "properties": {
+              "first_name": {
+                "type": "string",
+                "description": "Customer first name"
+              },
+              "last_name": {
+                "type": "string",
+                "description": "Customer last name"
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "description": "Customer email address"
+              },
+              "phone": {
+                "type": "string",
+                "description": "Customer phone number"
+              }
+            }
+          },
+          "billing": {
+            "type": "object",
+            "required": ["address_1", "city", "postcode", "country"],
+            "properties": {
+              "first_name": {
+                "type": "string"
+              },
+              "last_name": {
+                "type": "string"
+              },
+              "company": {
+                "type": "string"
+              },
+              "address_1": {
+                "type": "string",
+                "description": "Street address"
+              },
+              "address_2": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "postcode": {
+                "type": "string"
+              },
+              "country": {
+                "type": "string",
+                "description": "Country code (e.g., GR, US)"
+              }
+            }
+          },
+          "shipping": {
+            "type": "object",
+            "description": "Shipping address (uses billing if not provided)",
+            "properties": {
+              "first_name": {
+                "type": "string"
+              },
+              "last_name": {
+                "type": "string"
+              },
+              "company": {
+                "type": "string"
+              },
+              "address_1": {
+                "type": "string"
+              },
+              "address_2": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "postcode": {
+                "type": "string"
+              },
+              "country": {
+                "type": "string"
+              }
+            }
+          },
+          "shipping_method": {
+            "type": "string",
+            "description": "Shipping method ID"
+          },
+          "customer_note": {
+            "type": "string",
+            "description": "Order notes from customer"
+          }
+        }
+      },
+      "CreateOrderResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "order_id": {
+            "type": "integer",
+            "description": "Created order ID"
+          },
+          "order_number": {
+            "type": "string",
+            "description": "Order number for reference"
+          },
+          "status": {
+            "type": "string",
+            "description": "Order status"
+          },
+          "total": {
+            "type": "string",
+            "description": "Order total"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Currency code"
+          },
+          "payment_url": {
+            "type": "string",
+            "description": "URL for customer to complete payment"
+          },
+          "message": {
+            "type": "string",
+            "description": "Success message with payment instructions"
+          }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "order_number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "status_label": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "subtotal": {
+            "type": "string"
+          },
+          "shipping_total": {
+            "type": "string"
+          },
+          "discount_total": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          },
+          "is_paid": {
+            "type": "boolean"
+          },
+          "payment_url": {
+            "type": "string"
+          },
+          "date_created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "date_paid": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer": {
+            "type": "object"
+          },
+          "billing": {
+            "type": "object"
+          },
+          "shipping": {
+            "type": "object"
+          },
+          "line_items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "OrderStatus": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "integer"
+          },
+          "order_number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "status_label": {
+            "type": "string"
+          },
+          "is_paid": {
+            "type": "boolean"
+          },
+          "date_created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "date_modified": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "date_paid": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ShippingMethods": {
+        "type": "object",
+        "properties": {
+          "shipping_zones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "zone_id": {
+                  "type": "integer"
+                },
+                "zone_name": {
+                  "type": "string"
+                },
+                "methods": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "cost": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "CalculateShippingRequest": {
+        "type": "object",
+        "required": ["items", "destination"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["product_id", "quantity"],
+              "properties": {
+                "product_id": {
+                  "type": "integer"
+                },
+                "quantity": {
+                  "type": "integer"
+                },
+                "variation_id": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "destination": {
+            "type": "object",
+            "required": ["country", "postcode"],
+            "properties": {
+              "country": {
+                "type": "string",
+                "description": "Country code (e.g., GR, US)"
+              },
+              "state": {
+                "type": "string"
+              },
+              "postcode": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "ShippingCalculation": {
+        "type": "object",
+        "properties": {
+          "cart_total": {
+            "type": "number"
+          },
+          "cart_items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "destination": {
+            "type": "object"
+          },
+          "shipping_rates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rate_id": {
+                  "type": "string"
+                },
+                "method_id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "cost": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "currency": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ]
+}
